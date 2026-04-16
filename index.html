@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How Fast Can You Click?</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f4f6f9;
+      color: #222;
+      min-height: 100vh;
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .page-wrap { max-width: 880px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+    .app-header {
+      background: #1a1a2e;
+      color: #e0e0e0;
+      padding: 1.5rem 2rem;
+      border-radius: 8px;
+      margin-bottom: 2rem;
+    }
+    .app-header h1 { font-size: 1.8rem; }
+    .app-header p  { font-size: 0.9rem; color: #aaa; margin-top: 0.3rem; }
+
+    .card {
+      background: #fff;
+      border-radius: 8px;
+      padding: 1.5rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      margin-bottom: 1.5rem;
+    }
+    .card h2 {
+      font-size: 1.1rem;
+      color: #1a1a2e;
+      border-bottom: 2px solid #e0e0e0;
+      padding-bottom: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    button {
+      cursor: pointer; border: none; border-radius: 6px;
+      font-family: inherit; font-size: 1rem;
+      padding: 0.7rem 1.5rem; transition: opacity 0.15s;
+    }
+    button:hover { opacity: 0.82; }
+    .btn-primary   { background: #1a1a2e; color: #fff; }
+    .btn-secondary { background: #e0e0e0; color: #333; }
+    .btn-danger    { background: #c0392b; color: #fff; font-size: 0.85rem; padding: 0.4rem 0.9rem; }
+
+    /* --- INTRO --- */
+    #intro-name {
+      font-size: 1rem; padding: 0.6rem 1rem;
+      border: 1.5px solid #ccc; border-radius: 6px;
+      width: 240px; font-family: inherit;
+    }
+    #intro-name:focus { outline: none; border-color: #1a1a2e; }
+
+    .rules-list { list-style: none; margin: 0.75rem 0; }
+    .rules-list li {
+      padding: 0.35rem 0 0.35rem 1.4rem;
+      position: relative; font-size: 0.95rem; color: #444;
+    }
+    .rules-list li::before { content: '→'; position: absolute; left: 0; color: #1a1a2e; }
+
+    .quetelet-box {
+      border-left: 4px solid #1a1a2e;
+      padding: 0.75rem 1rem; background: #f9f9fb;
+      border-radius: 0 6px 6px 0;
+      font-size: 0.9rem; color: #444; line-height: 1.65;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 0.55rem 0.8rem; border-bottom: 1px solid #eee; }
+    th { background: #f0f2f5; font-weight: 600; }
+    tr:hover { background: #f9f9f9; }
+    .rank-1 td { font-weight: 700; color: #b8860b; }
+    .rank-2 td { color: #444; }
+    .rank-3 td { color: #555; }
+
+    /* --- GAME --- */
+    #game-screen {
+      background: #0d0d1a; min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 1.5rem; gap: 0;
+      position: relative;
+    }
+
+    #game-end-overlay {
+      display: none;
+      position: absolute; inset: 0;
+      background: rgba(13,13,26,0.93);
+      flex-direction: column;
+      align-items: center; justify-content: center;
+      z-index: 10; gap: 0.75rem;
+    }
+    #game-end-overlay .end-title {
+      font-size: 2.4rem; font-weight: 700; color: #fff;
+    }
+    #game-end-overlay .end-sub {
+      font-size: 1.1rem; color: #aaa;
+      animation: pulse 0.8s ease-in-out infinite alternate;
+    }
+    @keyframes pulse {
+      from { opacity: 0.5; transform: translateY(0); }
+      to   { opacity: 1;   transform: translateY(4px); }
+    }
+
+    #game-hud {
+      display: flex; gap: 3.5rem;
+      margin-bottom: 1.2rem; align-items: baseline;
+    }
+    .hud-label {
+      font-size: 0.65rem; color: #555; text-transform: uppercase;
+      letter-spacing: 0.07em; margin-bottom: 0.2rem;
+    }
+    #timer-display {
+      font-size: 3rem; font-weight: 700; color: #e0e0e0;
+      font-variant-numeric: tabular-nums; min-width: 3rem; text-align: center;
+    }
+    #timer-display.urgent { color: #e74c3c; }
+    #click-num-display { font-size: 2.2rem; font-weight: 700; color: #e0e0e0; }
+
+    #game-msg {
+      height: 1.3em; font-size: 0.88rem; color: #666;
+      margin-bottom: 0.8rem; text-align: center;
+    }
+    #game-msg.warn { color: #e74c3c; }
+
+    #click-canvas {
+      border: 3px solid #2a2a3e; border-radius: 4px;
+      cursor: crosshair; display: block; background: #fff;
+      width: min(500px, 90vw); height: min(500px, 90vw);
+    }
+
+    /* --- RESULTS --- */
+    .vis-row {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem;
+    }
+    @media (max-width: 700px) { .vis-row { grid-template-columns: 1fr; } }
+
+    .vis-row-2 {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem;
+    }
+    @media (max-width: 580px) { .vis-row-2 { grid-template-columns: 1fr; } }
+
+    .vis-block { text-align: center; }
+    .vis-block h3 { font-size: 0.9rem; color: #1a1a2e; margin-bottom: 0.5rem; }
+    .vis-block canvas { max-width: 100%; border-radius: 4px; border: 2px solid #d0d0d8; display: block; margin: 0 auto; }
+
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 0.75rem;
+    }
+    .stat-chip { background: #f0f2f5; border-radius: 6px; padding: 0.75rem; text-align: center; }
+    .stat-chip .val { font-size: 1.45rem; font-weight: 700; color: #1a1a2e; }
+    .stat-chip .lbl { font-size: 0.72rem; color: #666; margin-top: 0.2rem; }
+
+    footer { text-align: center; font-size: 0.8rem; color: #999; padding: 1.5rem 0; }
+
+    .active-filter { background: #1a1a2e !important; color: #fff !important; }
+
+    /* --- DEVICE SELECTION --- */
+    #device-screen {
+      background: #0d0d1a; min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 2rem; gap: 1.5rem;
+    }
+    #device-screen h2 {
+      color: #e0e0e0; font-size: 1.4rem; font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    .device-options {
+      display: flex; gap: 1.25rem; flex-wrap: wrap; justify-content: center;
+    }
+    .device-btn {
+      background: #1e1e38; color: #e0e0e0;
+      border: 2px solid #3a3a5e; border-radius: 12px;
+      padding: 2rem 2.5rem; font-size: 1.1rem; font-weight: 600;
+      cursor: pointer; transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      display: flex; flex-direction: column; align-items: center; gap: 0.6rem;
+      min-width: 160px;
+    }
+    .device-btn:hover { background: #2a2a50; border-color: #6a6aaa; transform: translateY(-2px); }
+    .device-btn .device-icon { font-size: 2.4rem; }
+    .device-back {
+      background: none; border: none; color: #666;
+      font-size: 0.88rem; cursor: pointer; text-decoration: underline;
+      padding: 0; margin-top: 0.5rem;
+    }
+    .device-back:hover { color: #aaa; opacity: 1; }
+  </style>
+</head>
+<body>
+
+<!-- ======================================================== INTRO -->
+<div id="intro-screen" class="screen active">
+  <div class="page-wrap">
+
+    <div class="app-header">
+      <h1>How Fast Can You Click?</h1>
+    </div>
+
+    <div class="card">
+      <h2>Rules</h2>
+      <ul class="rules-list">
+        <li>Click as many times as possible inside the box in <strong>15 seconds</strong></li>
+        <li>Each click must be at least <strong>20 px away</strong> from all previous clicks</li>
+        <li>Clicks that are too close are rejected (no penalty, just ignored)</li>
+        <li>There is a live leaderboard</li>
+      </ul>
+      <div style="margin-top:1.25rem;display:flex;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+        <input id="intro-name" type="text" placeholder="Your name (optional)" maxlength="24" />
+      </div>
+      <div style="margin-top:1rem;">
+        <button class="btn-primary" id="start-btn">Start Clicking →</button>
+      </div>
+    </div>
+
+    <div id="intro-leaderboard" class="card" style="display:none;">
+      <h2>Leaderboard</h2>
+      <div style="display:flex;gap:0.5rem;margin-bottom:0.75rem;flex-wrap:wrap;">
+        <button class="btn-secondary lb-filter active-filter" data-lb="lb-body" data-mode="all"  style="font-size:0.82rem;padding:0.35rem 0.8rem;">All</button>
+        <button class="btn-secondary lb-filter"               data-lb="lb-body" data-mode="mouse"    style="font-size:0.82rem;padding:0.35rem 0.8rem;">Mouse only</button>
+        <button class="btn-secondary lb-filter"               data-lb="lb-body" data-mode="trackpad" style="font-size:0.82rem;padding:0.35rem 0.8rem;">Trackpad only</button>
+      </div>
+      <table>
+        <thead>
+          <tr><th>#</th><th>Name</th><th>Device</th><th>Clicks</th><th>Avg gap</th><th>Mean X</th><th>Mean Y</th></tr>
+        </thead>
+        <tbody id="lb-body"></tbody>
+      </table>
+    </div>
+
+    <footer>Civ Project 3 &mdash; UChicago</footer>
+  </div>
+</div>
+
+<!-- ======================================================== DEVICE SELECT -->
+<div id="device-screen" class="screen" style="display:none;">
+  <h2>How are you clicking?</h2>
+  <div class="device-options">
+    <button class="device-btn" id="pick-mouse">
+      <span class="device-icon">🖱️</span>
+      Mouse
+    </button>
+    <button class="device-btn" id="pick-trackpad">
+      <span class="device-icon">⬜</span>
+      Trackpad
+    </button>
+  </div>
+  <button class="device-back" id="device-back">← Back</button>
+</div>
+
+<!-- ======================================================== GAME -->
+<div id="game-screen" class="screen" style="display:none;">
+  <div id="game-hud">
+    <div><div class="hud-label">Time left</div><div id="timer-display">15</div></div>
+    <div><div class="hud-label">Clicks</div><div id="click-num-display">0</div></div>
+  </div>
+  <div id="game-msg">Click anywhere inside the box!</div>
+  <canvas id="click-canvas" width="500" height="500"></canvas>
+  <div id="game-end-overlay">
+    <div class="end-title">Time's up!</div>
+    <div class="end-sub">Scroll down for your results ↓</div>
+  </div>
+</div>
+
+<!-- ======================================================== RESULTS -->
+<div id="results-screen" class="screen">
+  <div class="page-wrap">
+
+    <div class="app-header">
+      <h1>Results</h1>
+      <p id="results-subtitle"></p>
+    </div>
+
+    <div class="card">
+      <h2>Your Session</h2>
+      <div class="stat-row" id="my-stats"></div>
+    </div>
+
+    <div class="card">
+      <h2>Click Patterns</h2>
+      <div class="vis-row">
+        <div class="vis-block">
+          <h3>Your Clicks <span style="font-weight:400;color:#888;">(blue=early → red=late)</span></h3>
+          <canvas id="my-canvas" width="300" height="300"></canvas>
+        </div>
+        <div class="vis-block">
+          <h3>Your Heatmap</h3>
+          <canvas id="my-heat-canvas" width="300" height="300"></canvas>
+        </div>
+        <div class="vis-block">
+          <h3>All Players — Density Heatmap</h3>
+          <canvas id="heat-canvas" width="300" height="300"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>First &amp; Last Click Positions</h2>
+      <p style="font-size:0.9rem;color:#555;line-height:1.65;margin-bottom:1rem;">
+        Where players start and finish. Markers show your own first/last click.
+      </p>
+      <div class="vis-row-2">
+        <div class="vis-block">
+          <h3>First Click — Your Session</h3>
+          <canvas id="first-my-canvas" width="300" height="300"></canvas>
+        </div>
+        <div class="vis-block">
+          <h3>First Click — All Players</h3>
+          <canvas id="first-all-canvas" width="300" height="300"></canvas>
+        </div>
+        <div class="vis-block">
+          <h3>Last Click — Your Session</h3>
+          <canvas id="last-my-canvas" width="300" height="300"></canvas>
+        </div>
+        <div class="vis-block">
+          <h3>Last Click — All Players</h3>
+          <canvas id="last-all-canvas" width="300" height="300"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div id="player-history-card" class="card" style="display:none;">
+      <h2 id="player-history-title">Your History Heatmap</h2>
+      <p style="font-size:0.9rem;color:#555;line-height:1.65;margin-bottom:1rem;">
+        All clicks you've recorded across every session under this name.
+      </p>
+      <div style="text-align:center;">
+        <canvas id="player-history-canvas" width="300" height="300"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Average Click Position</h2>
+      <p style="font-size:0.9rem;color:#555;line-height:1.65;margin-bottom:0.75rem;">
+        The white circle marks the mean center of all clicks recorded across every player.
+        The red dot is your mean position.
+      </p>
+      <div style="display:flex;gap:0.5rem;margin-bottom:0.75rem;flex-wrap:wrap;">
+        <button class="btn-secondary avg-filter active-filter" data-mode="all"      style="font-size:0.82rem;padding:0.35rem 0.8rem;">All</button>
+        <button class="btn-secondary avg-filter"               data-mode="mouse"    style="font-size:0.82rem;padding:0.35rem 0.8rem;">Mouse only</button>
+        <button class="btn-secondary avg-filter"               data-mode="trackpad" style="font-size:0.82rem;padding:0.35rem 0.8rem;">Trackpad only</button>
+      </div>
+      <div style="text-align:center;">
+        <canvas id="avg-canvas" width="300" height="300"></canvas>
+      </div>
+      <p id="avg-desc" style="margin-top:0.9rem;font-size:0.88rem;color:#555;line-height:1.7;"></p>
+    </div>
+
+    <div class="card">
+      <h2>Leaderboard</h2>
+      <div style="display:flex;gap:0.5rem;margin-bottom:0.75rem;flex-wrap:wrap;">
+        <button class="btn-secondary lb-filter active-filter" data-lb="final-lb-body" data-mode="all"      style="font-size:0.82rem;padding:0.35rem 0.8rem;">All</button>
+        <button class="btn-secondary lb-filter"               data-lb="final-lb-body" data-mode="mouse"    style="font-size:0.82rem;padding:0.35rem 0.8rem;">Mouse only</button>
+        <button class="btn-secondary lb-filter"               data-lb="final-lb-body" data-mode="trackpad" style="font-size:0.82rem;padding:0.35rem 0.8rem;">Trackpad only</button>
+      </div>
+      <table>
+        <thead>
+          <tr><th>#</th><th>Name</th><th>Device</th><th>Clicks</th><th>Avg gap</th><th>Mean X</th><th>Mean Y</th></tr>
+        </thead>
+        <tbody id="final-lb-body"></tbody>
+      </table>
+    </div>
+
+    <div style="display:flex;gap:1rem;margin-bottom:2rem;">
+      <button class="btn-primary" id="play-again-btn">← Play Again</button>
+    </div>
+
+    <footer>Civ Project 3 &mdash; UChicago</footer>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────────────────────────────
+// CONSTANTS
+// ─────────────────────────────────────────────────────────────────────
+const STORAGE_KEY  = 'avg_clicker_v1';
+const CANVAS_PX    = 500;   // internal game canvas resolution
+const VIS_PX       = 300;   // visualisation canvas resolution
+const MIN_DIST     = 20;    // px (in CANVAS_PX space)
+const GAME_SECS    = 15;
+const GRID_N       = 100;   // heatmap grid resolution
+const SIGMA        = 6;     // gaussian kernel sigma in grid units
+
+// ─────────────────────────────────────────────────────────────────────
+// STORAGE
+// ─────────────────────────────────────────────────────────────────────
+function loadSessions() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch { return []; }
+}
+function saveSession(s) {
+  const all = loadSessions();
+  all.push(s);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// NAVIGATION
+// ─────────────────────────────────────────────────────────────────────
+function showScreen(name) {
+  // Use inline styles so we bypass CSS specificity issues
+  // (#game-screen { display:flex } has higher specificity than .screen { display:none })
+  document.querySelectorAll('.screen').forEach(el => {
+    el.classList.remove('active');
+    el.style.display = 'none';
+  });
+  const target = document.getElementById(name + '-screen');
+  target.classList.add('active');
+  target.style.display = (name === 'game' || name === 'device') ? 'flex' : 'block';
+  if (name === 'intro') refreshIntroLeaderboard();
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// GAME STATE
+// ─────────────────────────────────────────────────────────────────────
+let clicks        = [];
+let secsLeft      = GAME_SECS;
+let gameRunning   = false;
+let timerID       = null;
+let endOverlayTID = null;
+let t0            = 0;
+let playerName    = '';
+let playerMode    = 'mouse';
+let warnTID       = null;
+let lastSession   = null;   // stored for avg-filter re-renders
+
+const gameCanvas = document.getElementById('click-canvas');
+const gCtx       = gameCanvas.getContext('2d');
+const timerEl    = document.getElementById('timer-display');
+const clickNumEl = document.getElementById('click-num-display');
+const msgEl      = document.getElementById('game-msg');
+
+function goToDeviceSelect() {
+  playerName = document.getElementById('intro-name').value.trim() || 'Anonymous';
+  showScreen('device');
+}
+
+function startGame(mode) {
+  playerMode = mode;
+  clearInterval(timerID);
+  clearTimeout(warnTID);
+  clearTimeout(endOverlayTID);
+  document.getElementById('game-end-overlay').style.display = 'none';
+  clicks      = [];
+  secsLeft    = GAME_SECS;
+  gameRunning = true;
+  t0          = Date.now();
+
+  gCtx.clearRect(0, 0, CANVAS_PX, CANVAS_PX);
+  timerEl.textContent = GAME_SECS;
+  timerEl.classList.remove('urgent');
+  clickNumEl.textContent = '0';
+  setMsg('Click anywhere inside the box!', false);
+
+  showScreen('game');
+
+  timerID = setInterval(() => {
+    secsLeft--;
+    timerEl.textContent = secsLeft;
+    if (secsLeft <= 5) timerEl.classList.add('urgent');
+    if (secsLeft <= 0) finishGame();
+  }, 1000);
+}
+
+function finishGame() {
+  clearInterval(timerID);
+  gameRunning = false;
+
+  // show end overlay briefly then transition to results
+  const overlay = document.getElementById('game-end-overlay');
+  overlay.style.display = 'flex';
+
+  const session = {
+    id: Date.now(),
+    name: playerName,
+    inputMode: playerMode,
+    clicks,
+    totalClicks: clicks.length,
+    ts: new Date().toISOString()
+  };
+  saveSession(session);
+  lastSession = session;
+  renderResults(session);
+
+  endOverlayTID = setTimeout(() => {
+    overlay.style.display = 'none';
+    showScreen('results');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, 1800);
+}
+
+gameCanvas.addEventListener('click', e => {
+  if (!gameRunning) return;
+
+  const r  = gameCanvas.getBoundingClientRect();
+  const sx = CANVAS_PX / r.width;
+  const sy = CANVAS_PX / r.height;
+  const x  = (e.clientX - r.left) * sx;
+  const y  = (e.clientY - r.top)  * sy;
+
+  for (const c of clicks) {
+    if (Math.hypot(c.x - x, c.y - y) < MIN_DIST) {
+      setMsg('Too close — move further away.', true);
+      return;
+    }
+  }
+
+  const order = clicks.length;
+  const t     = Date.now() - t0;
+  clicks.push({ x, y, t, order });
+  clickNumEl.textContent = clicks.length;
+  setMsg('Click anywhere inside the box!', false);
+  paintDot(gCtx, x, y, order, clicks.length);
+});
+
+function paintDot(ctx, x, y, order, total) {
+  // color shifts blue → red with click order
+  const hue = 240 - Math.round((order / Math.max(total - 1, 1)) * 200);
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, Math.PI * 2);
+  ctx.fillStyle = `hsl(${hue}, 80%, 50%)`;
+  ctx.fill();
+  // faint exclusion ring
+  ctx.beginPath();
+  ctx.arc(x, y, MIN_DIST, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(0,0,0,0.07)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
+function setMsg(txt, warn) {
+  clearTimeout(warnTID);
+  msgEl.textContent = txt;
+  msgEl.className = warn ? 'warn' : '';
+  if (warn) warnTID = setTimeout(() => setMsg('Click anywhere inside the box!', false), 900);
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// STATS HELPERS
+// ─────────────────────────────────────────────────────────────────────
+function sessionStats(session) {
+  const cc = session.clicks;
+  if (!cc.length) return null;
+  const xs = cc.map(c => c.x), ys = cc.map(c => c.y);
+  const mx = xs.reduce((a, b) => a + b, 0) / cc.length;
+  const my = ys.reduce((a, b) => a + b, 0) / cc.length;
+  const gaps = [];
+  for (let i = 1; i < cc.length; i++) gaps.push(cc[i].t - cc[i-1].t);
+  const avgGap = gaps.length ? gaps.reduce((a, b) => a + b, 0) / gaps.length : 0;
+  const spread = cc.reduce((s, c) => s + Math.hypot(c.x - mx, c.y - my), 0) / cc.length;
+  return { mx, my, avgGap, spread };
+}
+
+function allClicksScaled(sessions) {
+  const sc = VIS_PX / CANVAS_PX;
+  return sessions.flatMap(s => s.clicks.map(c => ({ x: c.x * sc, y: c.y * sc })));
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// HEATMAP
+// ─────────────────────────────────────────────────────────────────────
+function buildGrid(clicks) {
+  const grid  = new Float32Array(GRID_N * GRID_N);
+  const sig2  = 2 * SIGMA * SIGMA;
+  const r     = Math.ceil(SIGMA * 3);
+  const scaleG = GRID_N / VIS_PX;
+
+  clicks.forEach(({ x, y }) => {
+    const gx = x * scaleG, gy = y * scaleG;
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        const ix = Math.round(gx + dx), iy = Math.round(gy + dy);
+        if (ix < 0 || ix >= GRID_N || iy < 0 || iy >= GRID_N) continue;
+        grid[iy * GRID_N + ix] += Math.exp(-(dx*dx + dy*dy) / sig2);
+      }
+    }
+  });
+  return grid;
+}
+
+function sampleBilinear(grid, gx, gy) {
+  const x0 = Math.floor(gx), y0 = Math.floor(gy);
+  const x1 = Math.min(x0 + 1, GRID_N - 1), y1 = Math.min(y0 + 1, GRID_N - 1);
+  const fx = gx - x0, fy = gy - y0;
+  return (
+    grid[y0 * GRID_N + x0] * (1-fx) * (1-fy) +
+    grid[y0 * GRID_N + x1] *    fx  * (1-fy) +
+    grid[y1 * GRID_N + x0] * (1-fx) *    fy  +
+    grid[y1 * GRID_N + x1] *    fx  *    fy
+  );
+}
+
+function heatRGB(t) {
+  // dark blue → cyan → yellow → red
+  let r, g, b;
+  if (t < 0.33) {
+    const s = t / 0.33;
+    r = 0; g = Math.round(s * 160); b = 160 + Math.round(s * 95);
+  } else if (t < 0.66) {
+    const s = (t - 0.33) / 0.33;
+    r = Math.round(s * 255); g = 200; b = Math.round((1-s) * 210);
+  } else {
+    const s = (t - 0.66) / 0.34;
+    r = 255; g = Math.round((1-s) * 200); b = 0;
+  }
+  return [r, g, b];
+}
+
+function drawHeatmap(ctx, sessions, W, H, darkBg) {
+  const scaleG = GRID_N / W;
+  const pts    = allClicksScaled(sessions);
+
+  ctx.clearRect(0, 0, W, H);
+  if (darkBg) {
+    ctx.fillStyle = '#0d0d1a'; ctx.fillRect(0, 0, W, H);
+  } else {
+    ctx.fillStyle = '#f5f5f8'; ctx.fillRect(0, 0, W, H);
+  }
+
+  if (!pts.length) {
+    ctx.fillStyle = '#666'; ctx.font = '13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('No data yet', W/2, H/2);
+    return;
+  }
+
+  const grid   = buildGrid(pts);
+  const maxVal = Math.max(...grid);
+  if (!maxVal) return;
+
+  const imgData = ctx.createImageData(W, H);
+  for (let py = 0; py < H; py++) {
+    for (let px = 0; px < W; px++) {
+      const t   = sampleBilinear(grid, px * scaleG, py * scaleG) / maxVal;
+      const idx = (py * W + px) * 4;
+      if (t < 0.01) {
+        if (darkBg) {
+          imgData.data[idx]   = 13;
+          imgData.data[idx+1] = 13;
+          imgData.data[idx+2] = 26;
+          imgData.data[idx+3] = 255;
+        } else {
+          imgData.data[idx]   = 245;
+          imgData.data[idx+1] = 245;
+          imgData.data[idx+2] = 248;
+          imgData.data[idx+3] = 255;
+        }
+      } else {
+        const [r, g, b] = heatRGB(t);
+        imgData.data[idx]   = r;
+        imgData.data[idx+1] = g;
+        imgData.data[idx+2] = b;
+        imgData.data[idx+3] = 255;
+      }
+    }
+  }
+  ctx.putImageData(imgData, 0, 0);
+}
+
+function crosshair(ctx, x, y, size, color, lineWidth) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth   = lineWidth;
+  ctx.beginPath(); ctx.moveTo(x - size, y); ctx.lineTo(x + size, y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x, y - size); ctx.lineTo(x, y + size); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+  ctx.fillStyle = color; ctx.fill();
+  ctx.restore();
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// FIRST / LAST HEATMAP HELPER
+// ─────────────────────────────────────────────────────────────────────
+// which: 'first' | 'last'
+// markerClick: the current session's first or last click (CANVAS_PX space), or null
+function drawFirstLastHeatmap(canvasId, sessions, which, markerClick) {
+  const canvas = document.getElementById(canvasId);
+  const ctx    = canvas.getContext('2d');
+  const sc     = VIS_PX / CANVAS_PX;
+
+  // extract only the relevant click from each session
+  const pts = sessions
+    .filter(s => s.clicks && s.clicks.length > 0)
+    .map(s => {
+      const c = which === 'first' ? s.clicks[0] : s.clicks[s.clicks.length - 1];
+      return { x: c.x * sc, y: c.y * sc };
+    });
+
+  drawHeatmapFromPts(ctx, pts, VIS_PX, VIS_PX, false);
+
+  // marker for this session's click
+  if (markerClick) {
+    const mx = markerClick.x * sc;
+    const my = markerClick.y * sc;
+    const color = which === 'first' ? '#27ae60' : '#e74c3c';
+    ctx.beginPath();
+    ctx.arc(mx, my, 7, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // label
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 9px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(which === 'first' ? '1st' : 'last', mx, my + 3);
+  }
+}
+
+// drawHeatmap variant that accepts already-scaled points directly
+function drawHeatmapFromPts(ctx, pts, W, H, darkBg) {
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = darkBg ? '#0d0d1a' : '#f5f5f8';
+  ctx.fillRect(0, 0, W, H);
+
+  if (!pts.length) {
+    ctx.fillStyle = '#888'; ctx.font = '13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('No data yet', W / 2, H / 2);
+    return;
+  }
+
+  const grid   = buildGrid(pts);
+  const maxVal = Math.max(...grid);
+  if (!maxVal) return;
+
+  const scaleG  = GRID_N / W;
+  const imgData = ctx.createImageData(W, H);
+  for (let py = 0; py < H; py++) {
+    for (let px = 0; px < W; px++) {
+      const t   = sampleBilinear(grid, px * scaleG, py * scaleG) / maxVal;
+      const idx = (py * W + px) * 4;
+      if (t < 0.01) {
+        imgData.data[idx]   = darkBg ? 13  : 245;
+        imgData.data[idx+1] = darkBg ? 13  : 245;
+        imgData.data[idx+2] = darkBg ? 26  : 248;
+        imgData.data[idx+3] = 255;
+      } else {
+        const [r, g, b] = heatRGB(t);
+        imgData.data[idx]   = r;
+        imgData.data[idx+1] = g;
+        imgData.data[idx+2] = b;
+        imgData.data[idx+3] = 255;
+      }
+    }
+  }
+  ctx.putImageData(imgData, 0, 0);
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// RENDER RESULTS
+// ─────────────────────────────────────────────────────────────────────
+function renderResults(session) {
+  document.getElementById('results-subtitle').textContent =
+    `${session.name} — ${session.totalClicks} clicks in ${GAME_SECS}s`;
+
+  // stat chips
+  const st = sessionStats(session);
+  const chips = document.getElementById('my-stats');
+  const cc = session.clicks;
+  if (st && cc.length) {
+    const px    = (session.totalClicks / GAME_SECS).toFixed(1);
+    const first = cc[0];
+    const last  = cc[cc.length - 1];
+    const fxPct = (first.x / CANVAS_PX * 100).toFixed(0);
+    const fyPct = (first.y / CANVAS_PX * 100).toFixed(0);
+    const lxPct = (last.x  / CANVAS_PX * 100).toFixed(0);
+    const lyPct = (last.y  / CANVAS_PX * 100).toFixed(0);
+    chips.innerHTML = `
+      <div class="stat-chip"><div class="val">${session.totalClicks}</div><div class="lbl">Total Clicks</div></div>
+      <div class="stat-chip"><div class="val">${px}/s</div><div class="lbl">Clicks/sec</div></div>
+      <div class="stat-chip"><div class="val">${st.avgGap.toFixed(0)}ms</div><div class="lbl">Avg Gap</div></div>
+      <div class="stat-chip"><div class="val">${(st.mx / CANVAS_PX * 100).toFixed(0)}%</div><div class="lbl">Mean X (←→)</div></div>
+      <div class="stat-chip"><div class="val">${(st.my / CANVAS_PX * 100).toFixed(0)}%</div><div class="lbl">Mean Y (↑↓)</div></div>
+      <div class="stat-chip"><div class="val">${(st.spread / CANVAS_PX * 100).toFixed(0)}%</div><div class="lbl">Spread</div></div>
+      <div class="stat-chip"><div class="val">${fxPct}%,${fyPct}%</div><div class="lbl">First Click (x,y)</div></div>
+      <div class="stat-chip"><div class="val">${lxPct}%,${lyPct}%</div><div class="lbl">Last Click (x,y)</div></div>
+    `;
+  } else {
+    chips.innerHTML = '<p style="color:#aaa;">No clicks recorded.</p>';
+  }
+
+  // individual canvas
+  const myCanvas = document.getElementById('my-canvas');
+  const mCtx     = myCanvas.getContext('2d');
+  const scale     = VIS_PX / CANVAS_PX;
+
+  mCtx.clearRect(0, 0, VIS_PX, VIS_PX);
+  mCtx.fillStyle = '#fafafa'; mCtx.fillRect(0, 0, VIS_PX, VIS_PX);
+
+  // grid lines
+  mCtx.strokeStyle = '#e8e8e8'; mCtx.lineWidth = 1;
+  for (let i = 1; i < 5; i++) {
+    const p = i * VIS_PX / 5;
+    mCtx.beginPath(); mCtx.moveTo(p, 0); mCtx.lineTo(p, VIS_PX); mCtx.stroke();
+    mCtx.beginPath(); mCtx.moveTo(0, p); mCtx.lineTo(VIS_PX, p); mCtx.stroke();
+  }
+
+  const n = session.clicks.length;
+  session.clicks.forEach((c, i) => {
+    const hue = 240 - Math.round((i / Math.max(n - 1, 1)) * 200);
+    mCtx.beginPath();
+    mCtx.arc(c.x * scale, c.y * scale, 4, 0, Math.PI * 2);
+    mCtx.fillStyle = `hsl(${hue}, 75%, 52%)`;
+    mCtx.fill();
+    if (n <= 25) {
+      mCtx.fillStyle = '#333'; mCtx.font = '8px sans-serif';
+      mCtx.fillText(i + 1, c.x * scale + 5, c.y * scale - 3);
+    }
+  });
+
+  if (st) crosshair(mCtx, st.mx * scale, st.my * scale, 9, '#1a1a2e', 1.5);
+
+  // individual heatmap
+  const myHeatCanvas = document.getElementById('my-heat-canvas');
+  const mhCtx        = myHeatCanvas.getContext('2d');
+  drawHeatmap(mhCtx, [session], VIS_PX, VIS_PX, false);
+  if (st) crosshair(mhCtx, st.mx * scale, st.my * scale, 9, '#1a1a2e', 1.5);
+
+  // all-players heatmap canvas
+  const allSessions = loadSessions();
+  const hCanvas = document.getElementById('heat-canvas');
+  const hCtx    = hCanvas.getContext('2d');
+  drawHeatmap(hCtx, allSessions, VIS_PX, VIS_PX, false);
+
+  // aggregate mean
+  const allPts = allClicksScaled(allSessions);
+  if (allPts.length) {
+    const ax = allPts.reduce((s, c) => s + c.x, 0) / allPts.length;
+    const ay = allPts.reduce((s, c) => s + c.y, 0) / allPts.length;
+    crosshair(hCtx, ax, ay, 11, '#1a1a2e', 2);
+
+    // legend
+    const lg = hCtx.createLinearGradient(8, VIS_PX - 18, 92, VIS_PX - 18);
+    lg.addColorStop(0,   'rgba(0,50,200,0.7)');
+    lg.addColorStop(0.5, 'rgba(255,200,0,0.85)');
+    lg.addColorStop(1,   'rgba(255,0,0,1)');
+    hCtx.fillStyle = lg;
+    hCtx.fillRect(8, VIS_PX - 20, 84, 10);
+    hCtx.fillStyle = '#333'; hCtx.font = '9px sans-serif';
+    hCtx.textAlign = 'left';  hCtx.fillText('low',  8,  VIS_PX - 22);
+    hCtx.textAlign = 'right'; hCtx.fillText('high', 92, VIS_PX - 22);
+  }
+
+  // first / last click heatmaps
+  const firstClick = cc.length > 0 ? cc[0]           : null;
+  const lastClick  = cc.length > 0 ? cc[cc.length-1] : null;
+  drawFirstLastHeatmap('first-my-canvas',  [session],    'first', firstClick);
+  drawFirstLastHeatmap('first-all-canvas', allSessions,  'first', firstClick);
+  drawFirstLastHeatmap('last-my-canvas',   [session],    'last',  lastClick);
+  drawFirstLastHeatmap('last-all-canvas',  allSessions,  'last',  lastClick);
+
+  // player history heatmap
+  const isNamed = session.name !== 'Anonymous';
+  const historyCard = document.getElementById('player-history-card');
+  if (isNamed) {
+    const playerSessions = allSessions.filter(
+      s => s.name.trim().toLowerCase() === session.name.trim().toLowerCase()
+    );
+    if (playerSessions.length > 1) {
+      historyCard.style.display = 'block';
+      document.getElementById('player-history-title').textContent =
+        `${session.name}'s History Heatmap (${playerSessions.length} sessions)`;
+      const phCanvas = document.getElementById('player-history-canvas');
+      const phCtx    = phCanvas.getContext('2d');
+      drawHeatmap(phCtx, playerSessions, VIS_PX, VIS_PX, false);
+      if (st) crosshair(phCtx, st.mx * scale, st.my * scale, 9, '#1a1a2e', 1.5);
+    } else {
+      historyCard.style.display = 'none';
+    }
+  } else {
+    historyCard.style.display = 'none';
+  }
+
+  // reset avg-filter buttons to 'All' then draw
+  document.querySelectorAll('.avg-filter').forEach(b => b.classList.remove('active-filter'));
+  document.querySelector('.avg-filter[data-mode="all"]').classList.add('active-filter');
+  drawAvgCanvas(allSessions, session, st, scale, 'all');
+
+  renderLeaderboard('final-lb-body', allSessions, 'all');
+}
+
+function drawAvgCanvas(allSessions, session, st, scale, modeFilter) {
+  const filtered = modeFilter === 'all'
+    ? allSessions
+    : allSessions.filter(s => (s.inputMode || 'mouse') === modeFilter);
+
+  const avCanvas = document.getElementById('avg-canvas');
+  const aCtx     = avCanvas.getContext('2d');
+  drawHeatmap(aCtx, filtered, VIS_PX, VIS_PX, true);
+
+  const allPts = allClicksScaled(filtered);
+  if (!allPts.length) {
+    document.getElementById('avg-desc').textContent = 'No data for this filter.';
+    return;
+  }
+
+  const ax = allPts.reduce((s, c) => s + c.x, 0) / allPts.length;
+  const ay = allPts.reduce((s, c) => s + c.y, 0) / allPts.length;
+
+  // dashed full-width crosshair lines
+  aCtx.save();
+  aCtx.strokeStyle = 'rgba(255,255,255,0.55)';
+  aCtx.lineWidth = 1; aCtx.setLineDash([4, 4]);
+  aCtx.beginPath(); aCtx.moveTo(ax, 0); aCtx.lineTo(ax, VIS_PX); aCtx.stroke();
+  aCtx.beginPath(); aCtx.moveTo(0, ay); aCtx.lineTo(VIS_PX, ay); aCtx.stroke();
+  aCtx.setLineDash([]);
+  aCtx.restore();
+
+  // white circle = average center
+  aCtx.beginPath(); aCtx.arc(ax, ay, 7, 0, Math.PI * 2);
+  aCtx.fillStyle = '#fff'; aCtx.fill();
+  aCtx.strokeStyle = '#1a1a2e'; aCtx.lineWidth = 1.5; aCtx.stroke();
+
+  // red dot = this user's mean
+  if (st) {
+    const ux = st.mx * scale, uy = st.my * scale;
+    aCtx.beginPath(); aCtx.arc(ux, uy, 6, 0, Math.PI * 2);
+    aCtx.fillStyle = 'rgba(231,76,60,0.9)'; aCtx.fill();
+    aCtx.strokeStyle = '#fff'; aCtx.lineWidth = 1.5; aCtx.stroke();
+  }
+
+  // key overlay
+  aCtx.fillStyle = 'rgba(0,0,0,0.6)';
+  aCtx.fillRect(5, 5, 170, 40);
+  aCtx.font = '10px sans-serif'; aCtx.textAlign = 'left';
+  aCtx.fillStyle = '#fff';
+  aCtx.fillText('○  white = average center', 24, 20);
+  aCtx.fillStyle = 'rgba(231,76,60,0.9)';
+  aCtx.beginPath(); aCtx.arc(13, 32, 4, 0, Math.PI*2); aCtx.fill();
+  aCtx.fillStyle = '#fff';
+  aCtx.fillText('   red = your mean', 24, 36);
+
+  // description text
+  const sessionCount = filtered.length;
+  const label = modeFilter === 'all' ? 'all devices' : modeFilter + ' only';
+  const axPct = (ax / VIS_PX * 100).toFixed(1);
+  const ayPct = (ay / VIS_PX * 100).toFixed(1);
+  let desc = `Average center (${label}): ${axPct}% from left, ${ayPct}% from top — ` +
+    `from ${allPts.length} clicks across ${sessionCount} session${sessionCount !== 1 ? 's' : ''}.`;
+  if (st) {
+    const dist = Math.hypot(st.mx * scale - ax, st.my * scale - ay);
+    desc += ` Your mean is <strong>${(dist / VIS_PX * 100).toFixed(1)}%</strong> of the box width away.`;
+  }
+  document.getElementById('avg-desc').innerHTML = desc;
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// LEADERBOARD
+// ─────────────────────────────────────────────────────────────────────
+function renderLeaderboard(tbodyId, sessions, modeFilter) {
+  const tbody    = document.getElementById(tbodyId);
+  const filtered = modeFilter && modeFilter !== 'all'
+    ? sessions.filter(s => (s.inputMode || 'mouse') === modeFilter)
+    : sessions;
+
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#aaa;">No sessions yet.</td></tr>';
+    return;
+  }
+  const ranked = filtered
+    .map(s => ({ ...s, st: sessionStats(s) }))
+    .sort((a, b) => b.totalClicks - a.totalClicks);
+
+  const modeBadge = m => m === 'trackpad'
+    ? '<span style="background:#d1f0e0;color:#1a6b40;border-radius:4px;padding:1px 6px;font-size:0.78rem;">Trackpad</span>'
+    : '<span style="background:#dce8fb;color:#1a3a6b;border-radius:4px;padding:1px 6px;font-size:0.78rem;">Mouse</span>';
+
+  tbody.innerHTML = ranked.map((s, i) => {
+    const st  = s.st;
+    const mx  = st ? (st.mx / CANVAS_PX * 100).toFixed(0) + '%' : '—';
+    const my  = st ? (st.my / CANVAS_PX * 100).toFixed(0) + '%' : '—';
+    const gap = st ? st.avgGap.toFixed(0) + 'ms' : '—';
+    const cls = ['rank-1','rank-2','rank-3'][i] || '';
+    return `<tr class="${cls}">
+      <td>${i + 1}</td>
+      <td>${esc(s.name)}</td>
+      <td>${modeBadge(s.inputMode || 'mouse')}</td>
+      <td>${s.totalClicks}</td>
+      <td>${gap}</td>
+      <td>${mx}</td>
+      <td>${my}</td>
+    </tr>`;
+  }).join('');
+}
+
+function refreshIntroLeaderboard() {
+  const sessions = loadSessions();
+  const block    = document.getElementById('intro-leaderboard');
+  block.style.display = sessions.length ? 'block' : 'none';
+  if (sessions.length) renderLeaderboard('lb-body', sessions, 'all');
+}
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// WIRE UP BUTTONS
+// ─────────────────────────────────────────────────────────────────────
+document.getElementById('start-btn').addEventListener('click', goToDeviceSelect);
+document.getElementById('intro-name').addEventListener('keydown', e => {
+  if (e.key === 'Enter') goToDeviceSelect();
+});
+document.getElementById('pick-mouse').addEventListener('click',    () => startGame('mouse'));
+document.getElementById('pick-trackpad').addEventListener('click', () => startGame('trackpad'));
+document.getElementById('device-back').addEventListener('click',   () => showScreen('intro'));
+document.getElementById('play-again-btn').addEventListener('click', () => showScreen('intro'));
+
+// ─────────────────────────────────────────────────────────────────────
+// FILTER BUTTONS (leaderboard + avg heatmap)
+// ─────────────────────────────────────────────────────────────────────
+document.addEventListener('click', e => {
+  // leaderboard filters
+  const lbBtn = e.target.closest('.lb-filter');
+  if (lbBtn) {
+    const tbodyId = lbBtn.dataset.lb;
+    const mode    = lbBtn.dataset.mode;
+    document.querySelectorAll(`.lb-filter[data-lb="${tbodyId}"]`).forEach(b => b.classList.remove('active-filter'));
+    lbBtn.classList.add('active-filter');
+    renderLeaderboard(tbodyId, loadSessions(), mode);
+  }
+
+  // avg heatmap filters
+  const avgBtn = e.target.closest('.avg-filter');
+  if (avgBtn && lastSession) {
+    document.querySelectorAll('.avg-filter').forEach(b => b.classList.remove('active-filter'));
+    avgBtn.classList.add('active-filter');
+    const st    = sessionStats(lastSession);
+    const scale = VIS_PX / CANVAS_PX;
+    drawAvgCanvas(loadSessions(), lastSession, st, scale, avgBtn.dataset.mode);
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────────────────────────────
+refreshIntroLeaderboard();
+</script>
+</body>
+</html>
